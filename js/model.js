@@ -44,6 +44,15 @@ var EairModel = (function () {
     return { value: r.category ? "N" : null, reasons: [] };
   }
 
+  // Keep the "obligation applies" box in step with the obligation text: tick it when text is first
+  // entered, untick it when the text is cleared, otherwise keep the user's choice.
+  function syncLegal(prevText, nextText, legal) {
+    var had = String(prevText || "").trim() !== "", has = String(nextText || "").trim() !== "";
+    if (!had && has) return true;
+    if (had && !has) return false;
+    return !!legal;
+  }
+
   // ------------------------------------------------------------------ creation
   function uid() {
     if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
@@ -185,7 +194,7 @@ var EairModel = (function () {
 
   return { SCHEMA: SCHEMA, LIKELIHOODS: LIKELIHOODS, CONDITIONS: CONDITIONS, IMPACT_TYPES: IMPACT_TYPES,
     CATEGORY_ORDER: CATEGORY_ORDER, LIMITS: LIMITS, KEYS: KEYS, HEADER_KEYS: HEADER_KEYS,
-    risk: risk, significance: significance, create: create, emptyRow: emptyRow, rowFromLibrary: rowFromLibrary,
+    risk: risk, significance: significance, syncLegal: syncLegal, create: create, emptyRow: emptyRow, rowFromLibrary: rowFromLibrary,
     normalize: normalize, parseImport: parseImport, cleanDate: cleanDate, Store: Store };
 }());
 

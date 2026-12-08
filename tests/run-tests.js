@@ -122,6 +122,13 @@ test("model: Store saves, lists, gets and removes", function () {
   eq(st.list().length, 0, "corrupt storage reads as empty");
 });
 
+test("model: obligation box follows the obligation text, user choice kept otherwise", function () {
+  eq(Model.syncLegal("", "EQA 1974", false), true, "text entered -> ticked");
+  eq(Model.syncLegal("EQA 1974", "", true), false, "text cleared -> unticked");
+  eq(Model.syncLegal("EQA", "EQA 1974", false), false, "editing keeps user's untick");
+  eq(Model.syncLegal("", "  ", true), true, "blank to blank keeps choice");
+});
+
 test("model: library row prefill ticks the obligation box only when there is an obligation", function () {
   var withLaw = L.filter(function (e) { return e.obligation.en; })[0];
   var noLaw = L.filter(function (e) { return !e.obligation.en; })[0];
@@ -171,33 +178,50 @@ test("xlsx: crc32 and escaping", function () {
   eq(X.esc("x\u0001y\r\nz"), "xy\nz");
 });
 
-test("xlsx: workbook holds every part; sheet has data, colours and no overlapping merges", function () {
+test("xlsx: layout groups consecutive entries of the same activity, like the template", function () {
+  function r(d, a) { var x = Model.emptyRow(); x.description = d; x.aspect = a; return x; }
+  var lay = X.layout([r("Drilling", "Noise"), r("drilling ", "Noise"), r("Drilling", "Dust"), r("Casting", "Slurry"), r("", "x"), r("", "y")]);
+  eq(lay.map(function (l) { return l.no; }), [1, 1, 1, 2, 3, 4]);
+  eq([lay[0].groupStart, lay[0].groupSize, lay[1].groupStart], [true, 3, false]);
+  eq([lay[0].aspectSize, lay[1].aspectStart, lay[2].aspectStart], [2, false, true]);
+});
+
+test("xlsx: workbook has form + guide sheets; form follows the template; no overlapping merges", function () {
   var a = Model.create();
   a.header.project = "Demo"; a.header.refNo = "EAIR-001"; a.header.date = "2026-12-08";
   var r1 = Model.rowFromLibrary(L[0], "en"); r1.likelihood = "E"; r1.severity = 4;
-  var r2 = Model.rowFromLibrary(L[L.length - 1], "en"); r2.likelihood = "A"; r2.severity = 1;
-  a.rows = [r1, r2];
+  var r2 = Model.rowFromLibrary(L[0], "en"); r2.aspect = "Other"; r2.likelihood = "A"; r2.severity = 1;
+  var r3 = Model.rowFromLibrary(L[L.length - 1], "en");
+  a.rows = [r1, r2, r3];
   var bytes = X.buildXlsx(a, "en");
   ok(bytes[0] === 0x50 && bytes[1] === 0x4B, "PK header");
   var text = new TextDecoder().decode(bytes);
-  ["[Content_Types].xml", "_rels/.rels", "xl/workbook.xml", "xl/_rels/workbook.xml.rels", "xl/styles.xml", "xl/worksheets/sheet1.xml"]
+  ["[Content_Types].xml", "xl/workbook.xml", "xl/styles.xml", "xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml"]
     .forEach(function (n) { ok(text.indexOf(n) !== -1, "part " + n); });
+  ok(text.indexOf("'EAIR Form'!$2:$15") !== -1, "print titles rows 2-15");
   var xml = X.buildSheetXml(a, "en");
-  ok(xml.indexOf(">E4<") !== -1, "risk code");
-  ok(/s="12" t="inlineStr"><is><t xml:space="preserve">Very High</.test(xml), "Very High uses the red style");
-  ok(xml.indexOf("08/12/2026") !== -1, "date formatted");
-  ok(xml.indexOf('state="frozen"') !== -1, "frozen header");
-  // merges must not overlap
-  var cells = {};
-  (xml.match(/<mergeCell ref="[^"]+"/g) || []).forEach(function (m) {
-    var p = /ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"/.exec(m);
-    function ci(s) { return s.split("").reduce(function (n, ch) { return n * 26 + ch.charCodeAt(0) - 64; }, 0); }
-    for (var r = +p[2]; r <= +p[4]; r++) for (var c = ci(p[1]); c <= ci(p[3]); c++) {
-      ok(!cells[c + ":" + r], "overlapping merge at " + m);
-      cells[c + ":" + r] = true;
-    }
+  ["ENVIRONMENTAL ASPECTS AND IMPACTS REGISTER", "PROJECT", "DETAILS", "Risk Identification", "Risk Assessment",
+   "Reference No. : EAIR-001", "Date : 08/12/2026", ">E4<", "Very High"].forEach(function (s) { ok(xml.indexOf(s) !== -1, "form has " + s); });
+  ok(xml.indexOf('paperSize="8"') !== -1 && xml.indexOf('orientation="landscape"') !== -1, "A3 landscape");
+  ok(xml.indexOf('<mergeCell ref="B16:B17"/>') !== -1 && xml.indexOf('<mergeCell ref="C16:C17"/>') !== -1, "same activity merged");
+  ok(/<c r="B18" s="7"><v>2<\/v>/.test(xml), "next activity numbered 2");
+  var guide = X.buildGuideXml("en");
+  ok(/s="17" t="inlineStr"><is><t xml:space="preserve">E4 Very High</.test(guide), "guide matrix coloured");
+  [xml, guide].forEach(function (doc) {
+    var cells = {};
+    (doc.match(/<mergeCell ref="[^"]+"/g) || []).forEach(function (m) {
+      var p = /ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"/.exec(m);
+      function ci(s) { return s.split("").reduce(function (n, ch) { return n * 26 + ch.charCodeAt(0) - 64; }, 0); }
+      for (var rr = +p[2]; rr <= +p[4]; rr++) for (var c = ci(p[1]); c <= ci(p[3]); c++) {
+        ok(!cells[c + ":" + rr], "overlapping merge at " + m);
+        cells[c + ":" + rr] = true;
+      }
+    });
   });
-  ok(X.buildSheetXml(Model.create(), "ms").indexOf("<sheetData>") !== -1, "empty register builds");
+  ok(X.buildSheetXml(Model.create(), "ms").indexOf("BUTIRAN") !== -1, "empty register builds in BM");
+  var lowComplaint = Model.emptyRow(); lowComplaint.likelihood = "A"; lowComplaint.severity = 1; lowComplaint.complaint = true;
+  eq(X.rowCells(lowComplaint, 1, "en")[10], "Y\n(complaint)", "complaint-only row shows its reason");
+  eq(X.rowCells(lowComplaint, 1, "ms")[10], "Y\n(aduan)");
   eq(X.fileName(a, "xlsx", new Date(2026, 11, 8)), "eair-eair-001-2026-12-08.xlsx");
 });
 
