@@ -17,12 +17,11 @@ A free, browser-based **Environmental Aspects and Impacts Register (EAIR)** for 
 
   The app also shows which of these made an entry significant.
 - Start faster with the **aspect library**: 29 generic construction entries (erosion, silt, slurry, dust, black smoke, noise, scheduled waste, spills and more), each with impacts, legal pointers and control measures in English and Bahasa Melayu.
-- **Export Excel** gives you a ready-formatted sheet in the EAIR form layout:
-  - borders and coloured risk categories
-  - sign-off block and the risk matrix
-  - A4 landscape
+- **Export Excel** follows the EAIR Register Template layout:
+  - the **EAIR Form** sheet: logo box and title, PROJECT / DETAILS, Risk Identification / Risk Assessment, sign-off. Entries with the same description are grouped under one No., like the template. A3 landscape.
+  - an **Evaluation Guide** sheet with the likelihood and severity tables, the coloured risk matrix and the significance rules.
 
-  **Print / PDF** and JSON backup are there too.
+  **Print / PDF** uses the same layout. JSON backup is there too.
 - Works in English and Bahasa Melayu.
 
 ## How to use
@@ -30,7 +29,7 @@ A free, browser-based **Environmental Aspects and Impacts Register (EAIR)** for 
 1. Fill in the project details and sign-off names.
 2. Press **Add from library** and pick the aspects that fit your activity, or add a blank entry.
 3. Change the text to fit your site, then rate L and S.
-4. Tick **Valid complaint** if there is one. The compliance box is ticked for you when a library entry has a legal reference. Untick it if it doesn't apply.
+4. Use the same description for every aspect of one activity so they group under one No. in the export. Tick **Valid complaint** if there is one. The compliance box is ticked for you when a library entry has a legal reference. Untick it if it doesn't apply.
 5. Export Excel, or print / save as PDF. Use **Export JSON** for a backup.
 
 > Opened the link from LinkedIn, Facebook or Instagram? Those apps use their own built-in browser, which blocks downloads and printing. Tap ⋯ or ⋮ at the top, choose **Open in browser**, then export again. Exported files go to your Downloads folder.
