@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Open-source Environmental Aspects and Impacts Register (EAIR) for construction sites. Runs in your browser, no account, no server.">
+  <title>EAIR Register</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%231E5631'/%3E%3Cpath d='M9 23c0-9 6-14 15-14-1 9-6 15-15 14z' fill='%2392D050'/%3E%3Cpath d='M9 23l8-8' stroke='%231E5631' stroke-width='1.6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css?v=20261208">
+</head>
+<body>
+  <a class="skip-link" href="#register" data-i18n="app.skip">Skip to register</a>
+
+  <header class="appbar">
+    <div class="appbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+          <rect width="32" height="32" rx="5" fill="#2c7a45"/>
+          <path d="M9 23c0-9 6-14 15-14-1 9-6 15-15 14z" fill="#92D050"/>
+          <path d="M9 23l8-8" stroke="#1E5631" stroke-width="1.6"/>
+        </svg>
+        <div>
+          <h1 class="brand-title" data-i18n="app.title">EAIR Register</h1>
+          <p class="brand-sub" data-i18n="app.subtitle">Environmental aspects and impacts register</p>
+        </div>
+      </div>
+      <div class="appbar-meta">
+        <p class="save-status" id="save-status" aria-live="polite"></p>
+        <div class="lang-toggle" id="lang-toggle" role="group" aria-label="Language" data-i18n-aria="app.language">
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="true" lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="ms" aria-pressed="false" lang="ms">BM</button>
+        </div>
+      </div>
+    </div>
+    <nav class="toolbar" aria-label="Register actions" data-i18n-aria="toolbar.label">
+      <button type="button" class="tb-btn" id="btn-new" data-i18n="toolbar.new">New</button>
+      <button type="button" class="tb-btn" id="btn-saved" data-i18n="toolbar.saved">Saved registers</button>
+      <span class="tb-sep" aria-hidden="true"></span>
+      <button type="button" class="tb-btn" id="btn-print" data-i18n="toolbar.print">Print / PDF</button>
+      <button type="button" class="tb-btn tb-primary" id="btn-export-xlsx" data-i18n="toolbar.exportXlsx">Export Excel</button>
+      <button type="button" class="tb-btn" id="btn-export-json" data-i18n="toolbar.exportJson">Export JSON</button>
+      <button type="button" class="tb-btn" id="btn-import-json" data-i18n="toolbar.importJson">Import JSON</button>
+      <input type="file" id="file-import" class="visually-hidden" accept=".json,application/json" tabindex="-1" aria-hidden="true">
+    </nav>
+  </header>
+
+  <div class="inapp-note" id="inapp-note" role="note" hidden>
+    <p><strong data-i18n="inapp.title">Open this page in your browser</strong>
+      <span data-i18n="inapp.body">You opened this link inside an app such as LinkedIn, Facebook or Instagram. Its built-in browser blocks downloads and Print / PDF. Tap ⋯ or ⋮ at the top and choose “Open in browser”.</span></p>
+    <button type="button" class="inapp-close" id="inapp-close" aria-label="Close" data-i18n-aria="common.close">&times;</button>
+  </div>
+
+  <main class="main screen-only">
+    <section class="panel" aria-labelledby="project-heading">
+      <h2 class="section-heading" id="project-heading" data-i18n="header.heading">Project details</h2>
+      <div class="form-grid" id="project-form">
+        <label class="f f-wide"><span data-i18n="header.project">Project</span>
+          <input type="text" data-h="project" maxlength="500" placeholder="" data-i18n-placeholder="header.projectPh"></label>
+        <label class="f f-wide"><span data-i18n="header.activity">Activity</span>
+          <input type="text" data-h="activity" maxlength="500" placeholder="" data-i18n-placeholder="header.activityPh"></label>
+        <label class="f"><span data-i18n="header.refNo">Reference No.</span>
+          <input type="text" data-h="refNo" maxlength="100" placeholder="" data-i18n-placeholder="header.refNoPh"></label>
+        <label class="f"><span data-i18n="header.revisionNo">Revision No.</span>
+          <input type="text" data-h="revisionNo" maxlength="50" placeholder="" data-i18n-placeholder="header.revisionNoPh"></label>
+        <label class="f"><span data-i18n="header.date">Date</span>
+          <input type="date" data-h="date" min="1900-01-01" max="2999-12-31"></label>
+      </div>
+
+      <h3 class="sub-heading" data-i18n="signoff.heading">Sign-off</h3>
+      <div class="signoff">
+        <fieldset class="sign">
+          <legend data-i18n="signoff.prepared">Prepared by</legend>
+          <label class="f"><span data-i18n="signoff.name">Name</span><input type="text" data-h="preparedName" maxlength="200"></label>
+          <label class="f"><span data-i18n="signoff.designation">Designation</span><input type="text" data-h="preparedDesignation" maxlength="200"></label>
+          <p class="hint" data-i18n="signoff.preparedNote">ESH Personnel / Engineer / Sub-contractor</p>
+        </fieldset>
+        <fieldset class="sign">
+          <legend data-i18n="signoff.reviewed">Reviewed by</legend>
+          <label class="f"><span data-i18n="signoff.name">Name</span><input type="text" data-h="reviewedName" maxlength="200"></label>
+          <label class="f"><span data-i18n="signoff.designation">Designation</span><input type="text" data-h="reviewedDesignation" maxlength="200"></label>
+          <p class="hint" data-i18n="signoff.reviewedNote">ESH Manager / ESH Personnel / Asst. PIC</p>
+        </fieldset>
+        <fieldset class="sign">
+          <legend data-i18n="signoff.approved">Approved by</legend>
+          <label class="f"><span data-i18n="signoff.name">Name</span><input type="text" data-h="approvedName" maxlength="200"></label>
+          <label class="f"><span data-i18n="signoff.designation">Designation</span><input type="text" data-h="approvedDesignation" maxlength="200"></label>
+          <p class="hint" data-i18n="signoff.approvedNote">Asst. PIC / Project PIC</p>
+        </fieldset>
+      </div>
+    </section>
+
+    <details class="panel guide" id="guide">
+      <summary data-i18n="matrix.heading">Evaluation guide (Likelihood A–E × Severity 1–5)</summary>
+      <div class="guide-body" id="guide-body"><!-- built by JS --></div>
+    </details>
+
+    <section class="panel" id="register" aria-labelledby="register-heading" tabindex="-1">
+      <div class="register-head">
+        <h2 class="section-heading" id="register-heading"><span data-i18n="sheet.heading">Register</span>
+          <span class="count" id="row-count"></span></h2>
+        <div class="register-actions">
+          <button type="button" class="btn" id="btn-add-row" data-i18n="btn.addRow">Add blank entry</button>
+          <button type="button" class="btn btn-primary" id="btn-add-library" data-i18n="btn.addLibrary">Add from library</button>
+        </div>
+      </div>
+      <p class="empty" id="empty" data-i18n="sheet.empty">No entries yet. Add a blank entry or pick one from the aspect library.</p>
+      <div class="rows" id="rows"></div>
+    </section>
+
+    <footer class="footer">
+      <p data-i18n="footer.disclaimer">Helper tool only. A competent person must review and approve the register. Not legal advice.</p>
+      <p class="muted" data-i18n="footer.privacy">Saved in this browser only. Export JSON to back up or move to another device.</p>
+    </footer>
+  </main>
+
+  <!-- Print view: built from the data just before printing -->
+  <section class="print-only" id="print-view" aria-hidden="true"></section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog class="dlg" id="dlg-library" aria-labelledby="lib-title">
+    <div class="dlg-head">
+      <h2 id="lib-title" data-i18n="lib.title">Aspect library</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close" data-i18n-aria="common.close">&times;</button>
+    </div>
+    <p class="hint" data-i18n="lib.note">Generic starting text.</p>
+    <input type="search" id="lib-search" class="lib-search" placeholder="Search aspects" data-i18n-placeholder="lib.search" data-i18n-aria="lib.search">
+    <div class="chips" id="lib-cats" role="group"></div>
+    <ul class="lib-list" id="lib-list"></ul>
+  </dialog>
+
+  <dialog class="dlg" id="dlg-saved" aria-labelledby="saved-title">
+    <div class="dlg-head">
+      <h2 id="saved-title" data-i18n="saved.title">Saved registers</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close" data-i18n-aria="common.close">&times;</button>
+    </div>
+    <ul class="saved-list" id="saved-list"></ul>
+  </dialog>
+
+  <template id="tpl-row">
+    <article class="entry">
+      <div class="entry-head">
+        <span class="entry-no"></span>
+        <span class="badge badge-risk"></span>
+        <span class="badge badge-sig"></span>
+        <span class="entry-actions">
+          <button type="button" class="icon-btn" data-act="up" data-i18n-aria="row.moveUp" data-i18n-title="row.moveUp">&#8593;</button>
+          <button type="button" class="icon-btn" data-act="down" data-i18n-aria="row.moveDown" data-i18n-title="row.moveDown">&#8595;</button>
+          <button type="button" class="icon-btn" data-act="dup" data-i18n-aria="row.duplicate" data-i18n-title="row.duplicate">&#10697;</button>
+          <button type="button" class="icon-btn icon-danger" data-act="del" data-i18n-aria="row.delete" data-i18n-title="row.delete">&times;</button>
+        </span>
+      </div>
+      <div class="entry-grid">
+        <label class="f f-wide"><span data-i18n="col.description"></span><textarea data-f="description" rows="2" maxlength="5000"></textarea></label>
+        <label class="f"><span data-i18n="col.condition"></span>
+          <select data-f="condition"><option value="N" data-i18n="cond.N"></option><option value="AB" data-i18n="cond.AB"></option><option value="E" data-i18n="cond.E"></option></select></label>
+        <label class="f"><span data-i18n="col.impactType"></span>
+          <select data-f="impactType"><option value="adverse" data-i18n="impact.adverse"></option><option value="beneficial" data-i18n="impact.beneficial"></option></select></label>
+        <label class="f f-wide"><span data-i18n="col.aspect"></span><textarea data-f="aspect" rows="2" maxlength="5000"></textarea></label>
+        <label class="f f-wide"><span data-i18n="col.impact"></span><textarea data-f="impact" rows="2" maxlength="5000"></textarea></label>
+        <label class="f f-full"><span data-i18n="col.obligation"></span><textarea data-f="obligation" rows="2" maxlength="5000"></textarea></label>
+        <div class="f f-wide rating">
+          <label><span data-i18n="col.likelihood"></span><select data-f="likelihood" data-list="likelihood"></select></label>
+          <label><span data-i18n="col.severity"></span><select data-f="severity" data-list="severity"></select></label>
+        </div>
+        <div class="f f-wide flags">
+          <label class="chk"><input type="checkbox" data-f="legal"><span data-i18n="col.legal"></span></label>
+          <label class="chk"><input type="checkbox" data-f="complaint"><span data-i18n="col.complaint"></span></label>
+          <p class="sig-why"></p>
+        </div>
+        <label class="f f-full"><span data-i18n="col.controls"></span><textarea data-f="controls" rows="3" maxlength="5000"></textarea></label>
+      </div>
+    </article>
+  </template>
+
+  <script src="js/data/matrix.js?v=20261208"></script>
+  <script src="js/data/library.js?v=20261208"></script>
+  <script src="js/i18n.js?v=20261208"></script>
+  <script src="js/model.js?v=20261208"></script>
+  <script src="js/xlsx.js?v=20261208"></script>
+  <script src="js/app.js?v=20261208"></script>
+</body>
+</html>
