@@ -403,39 +403,57 @@
     view.replaceChildren();
     var lang = I18n.getLang();
     var h = current.header;
-    view.appendChild(make("h1", "p-title", t("xlsx.formTitle")));
+    function fmt(d) { var v = Model.cleanDate(d); return v ? v.split("-").reverse().join("/") : ""; }
+    function cell(tag, cls, text, span) {
+      var n = make(tag, cls, text);
+      if (span) n.colSpan = span;
+      return n;
+    }
+
+    // Title block: logo box + title, as in the template
+    var top = make("table", "p-top");
+    var tr0 = make("tr");
+    tr0.appendChild(cell("td", "p-logo", ""));
+    tr0.appendChild(cell("td", "p-title", t("xlsx.formTitle")));
+    tr0.appendChild(cell("td", "p-tag", "EAIR"));
+    top.appendChild(tr0);
+    view.appendChild(top);
 
     var info = make("table", "p-info");
-    function infoRow(a, b, c, d) {
+    var b = make("tr");
+    b.appendChild(cell("th", "p-band", t("xlsx.project")));
+    b.appendChild(cell("th", "p-band", t("xlsx.details")));
+    info.appendChild(b);
+    [[t("header.project") + " : " + (h.project || ""), t("header.refNo") + " : " + (h.refNo || "")],
+     [t("header.activity") + " : " + (h.activity || ""), t("header.revisionNo") + " : " + (h.revisionNo || "")],
+     ["", t("header.date") + " : " + fmt(h.date)]].forEach(function (pair) {
       var tr = make("tr");
-      tr.appendChild(make("th", null, a)); tr.appendChild(make("td", null, b));
-      tr.appendChild(make("th", null, c)); tr.appendChild(make("td", null, d));
+      tr.appendChild(cell("td", null, pair[0]));
+      tr.appendChild(cell("td", null, pair[1]));
       info.appendChild(tr);
-    }
-    function fmt(d) { var v = Model.cleanDate(d); return v ? v.split("-").reverse().join("/") : ""; }
-    infoRow(t("header.project"), h.project, t("header.refNo"), h.refNo);
-    infoRow(t("header.activity"), h.activity, t("header.revisionNo"), h.revisionNo);
-    infoRow("", "", t("header.date"), fmt(h.date));
+    });
     view.appendChild(info);
 
     var table = make("table", "p-table");
     var thead = make("thead");
     var g = make("tr");
-    var g1 = make("th", "p-group", t("group.identification")); g1.colSpan = 6; g.appendChild(g1);
-    var g2 = make("th", "p-group", t("group.assessment")); g2.colSpan = 6; g.appendChild(g2);
+    g.appendChild(cell("th", "p-band", t("group.identification"), 6));
+    g.appendChild(cell("th", "p-band", t("group.assessment"), 6));
     thead.appendChild(g);
     var hr = make("tr");
-    Xlsx.columnHeaders(lang).forEach(function (c) { hr.appendChild(make("th", null, c)); });
+    Xlsx.columnHeaders(lang).forEach(function (c) { hr.appendChild(cell("th", null, c)); });
     thead.appendChild(hr);
     table.appendChild(thead);
     var tbody = make("tbody");
+    var lay = Xlsx.layout(current.rows);
     current.rows.forEach(function (row, i) {
-      var tr = make("tr");
-      var cat = Model.risk(row.likelihood, row.severity).category;
-      Xlsx.rowCells(row, i, lang).forEach(function (v, c) {
-        var td = make("td", null, v);
-        if (c === 9 && cat) td.setAttribute("data-cat", cat);
-        if ([0, 2, 6, 7, 8, 10].indexOf(c) !== -1) td.className = "c";
+      var tr = make("tr"), L = lay[i];
+      Xlsx.rowCells(row, L.no, lang).forEach(function (v, c) {
+        if ((c === 0 || c === 1) && !L.groupStart) return;
+        if (c === 3 && !L.aspectStart) return;
+        var td = cell("td", (c === 1 || c === 11) ? "l" : "c", v);
+        if (c === 0 || c === 1) td.rowSpan = L.groupSize;
+        if (c === 3) td.rowSpan = L.aspectSize;
         tr.appendChild(td);
       });
       tbody.appendChild(tr);
@@ -444,15 +462,18 @@
     view.appendChild(table);
 
     var sign = make("table", "p-sign");
-    var tr1 = make("tr"), tr2 = make("tr"), tr3 = make("tr");
-    ["prepared", "reviewed", "approved"].forEach(function (k) {
-      tr1.appendChild(make("th", null, t("signoff." + k)));
-      tr2.appendChild(make("td", null, t("signoff.name") + ": " + (h[k + "Name"] || "")));
-      tr3.appendChild(make("td", null, t("signoff.designation") + ": " + (h[k + "Designation"] || "")));
+    var keys = ["prepared", "reviewed", "approved"];
+    [function (k) { return t("signoff." + k) + " :"; },
+     function (k) { return t("signoff.name") + " : " + (h[k + "Name"] || ""); },
+     function (k) { return t("signoff.designation") + " : " + (h[k + "Designation"] || ""); }].forEach(function (fn) {
+      var tr = make("tr");
+      keys.forEach(function (k) { tr.appendChild(cell("td", null, fn(k))); });
+      sign.appendChild(tr);
     });
-    sign.appendChild(tr1); sign.appendChild(tr2); sign.appendChild(tr3);
+    var notes = make("tr", "p-notes");
+    keys.forEach(function (k) { notes.appendChild(cell("td", null, t("xlsx.note") + " – " + t("signoff." + k + "Note"))); });
+    sign.appendChild(notes);
     view.appendChild(sign);
-    view.appendChild(make("p", "p-note", t("xlsx.significance")));
   }
 
   // ------------------------------------------------------------------ language + render

@@ -1,8 +1,10 @@
 /*
- * Formatted Excel (.xlsx) export of the EAIR register, written without any library.
- * Layout follows the EAIR form: title, project block, "Risk identification / Risk assessment" column groups,
- * bordered table with a frozen header, coloured risk categories, sign-off block and the risk matrix.
- * A4 landscape, fit to one page wide, header rows repeated on every printed page.
+ * Excel (.xlsx) export of the EAIR register, written without any library.
+ * Sheet 1 "EAIR Form" copies the layout of the EAIR Register Template (REV 00): Arial, black and white,
+ * logo box + title, PROJECT / DETAILS block, "Risk Identification / Risk Assessment" bands, one row per
+ * aspect with No. + Description merged down for consecutive entries of the same activity, sign-off block.
+ * A3 landscape, fit to one page wide, rows 2-15 repeated on every printed page.
+ * Sheet 2 "Evaluation Guide": likelihood, severity, coloured risk matrix and significance rules.
  * Browser global: EairXlsx. Node: module.exports.
  */
 var EairXlsx = (function () {
@@ -14,64 +16,54 @@ var EairXlsx = (function () {
   var Matrix = (typeof EAIR_MATRIX !== "undefined") ? EAIR_MATRIX : nodeReq("./data/matrix.js");
 
   var MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-  var SHEET = "EAIR";
   var MAX_CELL = 32767;
-  var LINE_PT = 13;
 
-  //            No Desc Cond Aspect Impact Oblig  L  S  LxS Cat  Sig Controls
-  var WIDTHS = [5, 26, 12, 26, 30, 32, 8, 8, 8, 11, 10, 44];
-  var NCOL = WIDTHS.length;
-  var ROTATED = [6, 7];
-  var CENTERED = [0, 2, 6, 7, 8, 10];
+  // Form sheet columns A..N as in the template; register columns are B..M.
+  var FORM_WIDTHS = [4.6, 8.4, 46.7, 20.4, 38.6, 33, 34.3, 16.6, 14.7, 14.6, 14.4, 17.4, 48.6, 8.7];
+  var GUIDE_WIDTHS = [26, 18, 18, 18, 18, 18];
+  var LEFT_COLS = [1, 11];   // Description and Control Measures (register index); the rest are centred
+  var HEAD_ROW = 15, FIRST_ROW = 16;
 
-  var S = { title: 1, sub: 2, label: 3, value: 4, th: 5, thRot: 6, td: 7, tdC: 8,
-    low: 9, medium: 10, high: 11, veryHigh: 12, sigY: 13, note: 14 };
+  var S = { tag: 1, title: 2, band: 3, infoB: 4, info: 5, th: 6, tdC: 7, tdL: 8, sign: 9, note: 10, box: 11,
+    gText: 12, gLabel: 13, low: 14, medium: 15, high: 16, veryHigh: 17, gTitle: 18, gTh: 19 };
 
-  function fill(rgb) {
-    return '<fill><patternFill patternType="solid"><fgColor rgb="FF' + rgb + '"/><bgColor indexed="64"/></patternFill></fill>';
-  }
-  function side(n) { return '<' + n + ' style="thin"><color rgb="FF808080"/></' + n + '>'; }
-  function xf(font, fillId, border, align) {
-    return '<xf numFmtId="0" fontId="' + font + '" fillId="' + fillId + '" borderId="' + border + '" xfId="0"' +
-      ' applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">' + align + '</xf>';
+  function fill(rgb) { return '<fill><patternFill patternType="solid"><fgColor rgb="FF' + rgb + '"/><bgColor indexed="64"/></patternFill></fill>'; }
+  function side(n) { return '<' + n + ' style="thin"><color rgb="FF000000"/></' + n + '>'; }
+  function font(sz, b) { return '<font>' + (b ? '<b/>' : '') + '<sz val="' + sz + '"/><name val="Arial"/></font>'; }
+  function xf(f, fl, bd, align) {
+    return '<xf numFmtId="0" fontId="' + f + '" fillId="' + fl + '" borderId="' + bd + '" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">' +
+      '<alignment ' + align + ' wrapText="1"/></xf>';
   }
   var CAT_FILL = {};
   Matrix.categories.forEach(function (c) { CAT_FILL[c.key] = c.fill; });
+  var CC = 'horizontal="center" vertical="center"', LC = 'horizontal="left" vertical="center"', LT = 'horizontal="left" vertical="top"';
 
   var STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-    '<fonts count="5">' +
-      '<font><sz val="10"/><name val="Arial"/></font>' +
-      '<font><b/><sz val="14"/><color rgb="FF1E5631"/><name val="Arial"/></font>' +
-      '<font><i/><sz val="9"/><color rgb="FF595959"/><name val="Arial"/></font>' +
-      '<font><b/><sz val="10"/><name val="Arial"/></font>' +
-      '<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font>' +
-    '</fonts>' +
-    '<fills count="8">' +
-      '<fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
-      fill("E8F0EA") + fill("1E5631") + fill(CAT_FILL.low) + fill(CAT_FILL.medium) + fill(CAT_FILL.high) + fill(CAT_FILL.veryHigh) +
-    '</fills>' +
+    '<fonts count="9">' + font(10) + font(26, true) + font(16, true) + font(14, true) + font(14) + font(12, true) + font(12) + font(9) + font(10, true) + '</fonts>' +
+    '<fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+      fill("E7E6E6") + fill(CAT_FILL.low) + fill(CAT_FILL.medium) + fill(CAT_FILL.high) + fill(CAT_FILL.veryHigh) + '</fills>' +
     '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>' +
       '<border>' + side("left") + side("right") + side("top") + side("bottom") + '<diagonal/></border></borders>' +
     '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-    '<cellXfs count="15">' +
-      '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
-      xf(1, 0, 0, '<alignment horizontal="center" vertical="center"/>') +
-      xf(2, 0, 0, '<alignment horizontal="center" vertical="center" wrapText="1"/>') +
-      xf(3, 2, 1, '<alignment vertical="center" wrapText="1"/>') +
-      xf(0, 0, 1, '<alignment vertical="center" wrapText="1"/>') +
-      xf(4, 3, 1, '<alignment horizontal="center" vertical="center" wrapText="1"/>') +
-      xf(4, 3, 1, '<alignment horizontal="center" vertical="center" textRotation="90" wrapText="1"/>') +
-      xf(0, 0, 1, '<alignment vertical="top" wrapText="1"/>') +
-      xf(0, 0, 1, '<alignment horizontal="center" vertical="top" wrapText="1"/>') +
-      xf(3, 4, 1, '<alignment horizontal="center" vertical="center" wrapText="1"/>') +
-      xf(3, 5, 1, '<alignment horizontal="center" vertical="center" wrapText="1"/>') +
-      xf(3, 6, 1, '<alignment horizontal="center" vertical="center" wrapText="1"/>') +
-      xf(3, 7, 1, '<alignment horizontal="center" vertical="center" wrapText="1"/>') +
-      xf(3, 0, 1, '<alignment horizontal="center" vertical="top" wrapText="1"/>') +
-      xf(2, 0, 1, '<alignment vertical="center" wrapText="1"/>') +
-    '</cellXfs>' +
-    '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+    '<cellXfs count="20"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+      xf(2, 0, 0, 'horizontal="right" vertical="center"') +   // 1 tag "EAIR"
+      xf(1, 0, 1, CC) +                                       // 2 title
+      xf(3, 2, 1, CC) +                                       // 3 grey band
+      xf(3, 0, 1, LC) +                                       // 4 info, bold
+      xf(4, 0, 1, LC) +                                       // 5 info
+      xf(5, 0, 1, CC) +                                       // 6 column heading
+      xf(6, 0, 1, CC) +                                       // 7 cell, centred
+      xf(6, 0, 1, LC) +                                       // 8 cell, left
+      xf(3, 0, 1, LC) +                                       // 9 sign-off
+      xf(7, 0, 0, LT) +                                       // 10 note
+      xf(0, 0, 1, CC) +                                       // 11 logo box
+      xf(0, 0, 1, LC) +                                       // 12 guide text
+      xf(8, 2, 1, LC) +                                       // 13 guide label
+      xf(8, 3, 1, CC) + xf(8, 4, 1, CC) + xf(8, 5, 1, CC) + xf(8, 6, 1, CC) + // 14-17 matrix cells
+      xf(3, 0, 0, LC) +                                       // 18 guide title
+      xf(8, 2, 1, CC) +                                       // 19 guide heading
+    '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 
   // ------------------------------------------------------------------ helpers
   function esc(value) {
@@ -86,206 +78,263 @@ var EairXlsx = (function () {
     return s;
   }
   function ref(c, r) { return colName(c) + r; }
-  function lineCount(text, width) {
-    var perLine = Math.max(1, Math.floor(width * 1.1));
-    return String(text || "").split("\n").reduce(function (sum, part) {
-      return sum + Math.max(1, Math.ceil(part.length / perLine));
-    }, 0);
+  // Wrapped line estimate; scale < 1 for fonts larger than the 10 pt default.
+  function lineCount(text, width, scale) {
+    var perLine = Math.max(1, Math.floor(width * (scale || 1.1)));
+    return String(text || "").split("\n").reduce(function (sum, part) { return sum + Math.max(1, Math.ceil(part.length / perLine)); }, 0);
   }
-  function span(c1, c2) { var w = 0; for (var c = c1; c <= c2; c++) w += WIDTHS[c]; return w; }
   function fmtDate(iso) {
     var v = Model.cleanDate(iso);
-    if (!v) return "";
-    var p = v.split("-");
-    return p[2] + "/" + p[1] + "/" + p[0];
+    return v ? v.split("-").reverse().join("/") : "";
   }
 
-  function strCell(c, r, style, text) {
-    var s = esc(text);
-    if (s === "") return '<c r="' + ref(c, r) + '" s="' + style + '"/>';
-    return '<c r="' + ref(c, r) + '" s="' + style + '" t="inlineStr"><is><t xml:space="preserve">' + s + '</t></is></c>';
-  }
-  function numCell(c, r, style, n) { return '<c r="' + ref(c, r) + '" s="' + style + '"><v>' + n + '</v></c>'; }
-
-  function Sheet() { this.rows = []; this.merges = []; }
-  Sheet.prototype.row = function (r, ht) { var row = { r: r, ht: ht, cells: [] }; this.rows.push(row); return row; };
-  Sheet.prototype.merged = function (row, c1, c2, style, text) {
-    row.cells.push(strCell(c1, row.r, style, text));
-    for (var c = c1 + 1; c <= c2; c++) row.cells.push('<c r="' + ref(c, row.r) + '" s="' + style + '"/>');
-    if (c2 > c1) this.merges.push(ref(c1, row.r) + ":" + ref(c2, row.r));
+  function Sheet(widths) { this.widths = widths; this.rows = {}; this.merges = []; }
+  Sheet.prototype.row = function (r, ht) {
+    if (!this.rows[r]) this.rows[r] = { r: r, ht: ht || 15, cells: {} };
+    if (ht) this.rows[r].ht = Math.max(this.rows[r].ht, ht);
+    return this.rows[r];
+  };
+  Sheet.prototype.set = function (c, r, style, value, numeric) {
+    var s = esc(value), a = ref(c, r), xml;
+    if (numeric && /^\d+$/.test(String(value))) xml = '<c r="' + a + '" s="' + style + '"><v>' + value + '</v></c>';
+    else if (s === "") xml = '<c r="' + a + '" s="' + style + '"/>';
+    else xml = '<c r="' + a + '" s="' + style + '" t="inlineStr"><is><t xml:space="preserve">' + s + '</t></is></c>';
+    this.row(r).cells[c] = xml;
+  };
+  // Value in the top-left cell of c1:c2 x r1:r2; every cell styled so borders show; merged if more than one cell.
+  Sheet.prototype.block = function (c1, r1, c2, r2, style, value) {
+    for (var r = r1; r <= r2; r++) for (var c = c1; c <= c2; c++) this.set(c, r, style, (r === r1 && c === c1) ? value : "");
+    if (c2 > c1 || r2 > r1) this.merges.push(ref(c1, r1) + ":" + ref(c2, r2));
+  };
+  Sheet.prototype.width = function (c1, c2) { var w = 0; for (var c = c1; c <= c2; c++) w += this.widths[c]; return w; };
+  Sheet.prototype.xml = function (opts) {
+    var self = this;
+    var rs = Object.keys(this.rows).map(Number).sort(function (a, b) { return a - b; });
+    var last = rs[rs.length - 1] || 1;
+    var rowsXml = rs.map(function (r) {
+      var row = self.rows[r];
+      var cs = Object.keys(row.cells).map(Number).sort(function (a, b) { return a - b; }).map(function (c) { return row.cells[c]; }).join("");
+      return '<row r="' + r + '" ht="' + row.ht + '" customHeight="1">' + cs + '</row>';
+    }).join("");
+    var cols = this.widths.map(function (w, c) { return '<col min="' + (c + 1) + '" max="' + (c + 1) + '" width="' + w + '" customWidth="1"/>'; }).join("");
+    var pane = opts.freezeRow
+      ? '<pane ySplit="' + opts.freezeRow + '" topLeftCell="A' + (opts.freezeRow + 1) + '" activePane="bottomLeft" state="frozen"/>'
+      : "";
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
+      '<dimension ref="A1:' + ref(this.widths.length - 1, last) + '"/>' +
+      '<sheetViews><sheetView workbookViewId="0"' + (opts.tabSelected ? ' tabSelected="1"' : '') + ' zoomScale="' + (opts.zoom || 100) + '" zoomScaleNormal="' + (opts.zoom || 100) + '" showGridLines="0">' + pane + '</sheetView></sheetViews>' +
+      '<sheetFormatPr defaultRowHeight="15"/><cols>' + cols + '</cols><sheetData>' + rowsXml + '</sheetData>' +
+      (this.merges.length ? '<mergeCells count="' + this.merges.length + '">' + this.merges.map(function (m) { return '<mergeCell ref="' + m + '"/>'; }).join("") + '</mergeCells>' : '') +
+      '<printOptions horizontalCentered="1"/>' +
+      '<pageMargins left="0.43" right="0.43" top="0.5" bottom="0.6" header="0.3" footer="0.3"/>' +
+      '<pageSetup paperSize="' + opts.paper + '" orientation="' + opts.orientation + '" fitToWidth="1" fitToHeight="0"/>' +
+      (opts.footer ? '<headerFooter><oddFooter>' + opts.footer + '</oddFooter></headerFooter>' : '') +
+      '</worksheet>';
   };
 
-  // "Y\n(risk category, complaint)": the reason is shown because the form has no complaint column.
+  // ------------------------------------------------------------------ register content (shared with print view)
   function sigText(sig, lang) {
     if (sig.value !== "Y") return sig.value || "";
     return "Y\n(" + sig.reasons.map(function (r) { return I18n.t("sig.reason." + r, null, lang); }).join(", ") + ")";
   }
 
-  // Text of one register row, as cells 0..11.
-  function rowCells(row, idx, lang) {
+  // Groups consecutive entries with the same description (one activity, several aspects), as in the template.
+  // Returns per row: { no, groupStart, groupSize, aspectStart, aspectSize }.
+  function layout(rows) {
+    var out = [], no = 0;
+    function key(v) { return String(v || "").trim().toLowerCase(); }
+    rows.forEach(function (row, i) {
+      var prev = rows[i - 1];
+      var sameGroup = i > 0 && key(row.description) !== "" && key(row.description) === key(prev.description);
+      if (!sameGroup) no++;
+      var info = { no: no, groupStart: !sameGroup, groupSize: 1, aspectStart: true, aspectSize: 1 };
+      if (sameGroup) {
+        var g = i - 1; while (!out[g].groupStart) g--;
+        out[g].groupSize++;
+        if (key(row.aspect) !== "" && key(row.aspect) === key(prev.aspect)) {
+          info.aspectStart = false;
+          var a = i - 1; while (!out[a].aspectStart) a--;
+          out[a].aspectSize++;
+        }
+      }
+      out.push(info);
+    });
+    return out;
+  }
+
+  function rowCells(row, no, lang) {
     function t(k) { return I18n.t(k, null, lang); }
     var risk = Model.risk(row.likelihood, row.severity);
-    var sig = Model.significance(row);
-    var impact = row.impact ? t("impact." + row.impactType) + ": " + row.impact : "";
-    return [String(idx + 1), row.description, row.condition, row.aspect, impact, row.obligation,
+    var impact = row.impact + (row.impact && row.impactType === "beneficial" ? "\n(" + t("impact.beneficial") + ")" : "");
+    return [String(no), row.description, row.condition, row.aspect, impact, row.obligation,
       row.likelihood || "", row.severity ? String(row.severity) : "", risk.code || "",
-      risk.category ? t("cat." + risk.category) : "", sigText(sig, lang), row.controls];
+      risk.category ? t("cat." + risk.category) : "", sigText(Model.significance(row), lang), row.controls];
   }
 
   function columnHeaders(lang) {
-    function t(k) { return I18n.t(k, null, lang); }
-    return [t("col.no"), t("col.description"), t("col.condition"), t("col.aspect"), t("col.impactBoth"),
-      t("col.obligation"), t("col.likelihood"), t("col.severity"), t("col.risk"), t("col.category"),
-      t("col.significant"), t("col.controls")];
+    return ["no", "description", "condition", "aspect", "impact", "obligation", "likelihood", "severity", "risk", "category", "significant", "controls"]
+      .map(function (k) { return I18n.t("xh." + k, null, lang); });
   }
 
-  var HEAD_ROW = 9; // column headings; row 8 holds the two column groups
+  // ------------------------------------------------------------------ sheet 1: EAIR Form
+  var FONT12 = 0.85, LINE12 = 15.5;
 
   function buildSheetXml(assessment, lang) {
     function t(k, vars) { return I18n.t(k, vars, lang); }
-    var a = assessment || {};
-    var h = a.header || {};
-    var sh = new Sheet();
-    var last = NCOL - 1;
+    var a = assessment || {}, h = a.header || {}, rows = a.rows || [];
+    var sh = new Sheet(FORM_WIDTHS);
 
-    sh.merged(sh.row(1, 24), 0, last, S.title, t("xlsx.formTitle"));
-    sh.merged(sh.row(2, 15), 0, last, S.sub, t("app.title"));
+    sh.row(1, 21); sh.set(12, 1, S.tag, "EAIR");
+    for (var r = 2; r <= 7; r++) sh.row(r, 16);
+    sh.block(1, 2, 2, 7, S.box, "");                      // logo box B2:C7
+    sh.block(3, 2, 12, 7, S.title, t("xlsx.formTitle"));  // D2:M7
 
-    // Project block: left A:B label, C:E value; right F label, G:L value.
-    var block = [
-      [t("header.project"), h.project, t("header.refNo"), h.refNo],
-      [t("header.activity"), h.activity, t("header.revisionNo"), h.revisionNo],
-      ["", "", t("header.date"), fmtDate(h.date)]
-    ];
-    block.forEach(function (b, i) {
-      var r = 4 + i;
-      var n = Math.max(lineCount(b[1], span(2, 4)), lineCount(b[3], span(6, 11)));
-      var row = sh.row(r, Math.max(18, n * LINE_PT + 5));
-      if (b[0] || b[1]) { sh.merged(row, 0, 1, S.label, b[0]); sh.merged(row, 2, 4, S.value, b[1]); }
-      row.cells.push(strCell(5, r, S.label, b[2]));
-      sh.merged(row, 6, 11, S.value, b[3]);
+    sh.row(9, 31.5);
+    sh.block(1, 9, 4, 9, S.band, t("xlsx.project"));
+    sh.block(5, 9, 12, 9, S.band, t("xlsx.details"));
+    function info(label, value) { return label + " : " + (value || ""); }
+    var projectText = info(t("header.project"), h.project), activityText = info(t("header.activity"), h.activity);
+    sh.row(10, Math.max(28.5, lineCount(projectText, sh.width(1, 4), 0.75) * 18 + 8));
+    sh.row(11, 24.75);
+    sh.row(12, Math.max(28.5, lineCount(activityText, sh.width(1, 4), 0.75) * 18 + 8 - 24.75));
+    sh.block(1, 10, 4, 10, S.info, projectText);
+    sh.block(1, 11, 4, 12, S.infoB, activityText);
+    sh.block(5, 10, 12, 10, S.infoB, info(t("header.refNo"), h.refNo));
+    sh.block(5, 11, 12, 11, S.infoB, info(t("header.revisionNo"), h.revisionNo));
+    sh.block(5, 12, 12, 12, S.infoB, info(t("header.date"), fmtDate(h.date)));
+
+    sh.row(14, 31.5);
+    sh.block(1, 14, 6, 14, S.band, t("group.identification"));
+    sh.block(7, 14, 12, 14, S.band, t("group.assessment"));
+    var heads = columnHeaders(lang), headLines = 2;
+    heads.forEach(function (x, k) { headLines = Math.max(headLines, lineCount(x, FORM_WIDTHS[k + 1], FONT12 * 0.9)); });
+    sh.row(HEAD_ROW, Math.max(49.5, headLines * LINE12 + 10));
+    heads.forEach(function (x, k) { sh.set(k + 1, HEAD_ROW, S.th, x); });
+
+    // Register rows
+    var lay = layout(rows);
+    var heights = rows.map(function (row, i) {
+      var cells = rowCells(row, lay[i].no, lang), n = 2;
+      cells.forEach(function (v, k) {
+        if (k === 0 || k === 1 || k === 3) return; // merged columns are checked per block below
+        n = Math.max(n, lineCount(v, FORM_WIDTHS[k + 1], FONT12));
+      });
+      return n * LINE12 + 8;
     });
-
-    // Column groups + headings
-    var gr = sh.row(HEAD_ROW - 1, 18);
-    sh.merged(gr, 0, 5, S.th, t("group.identification"));
-    sh.merged(gr, 6, 11, S.th, t("group.assessment"));
-    var heads = columnHeaders(lang);
-    var headPt = 30;
-    heads.forEach(function (text, c) {
-      if (ROTATED.indexOf(c) !== -1) headPt = Math.max(headPt, text.length * 7 + 16);
-      else headPt = Math.max(headPt, lineCount(text, WIDTHS[c] * 0.9) * LINE_PT + 8);
+    function stretch(start, size, text, width) {          // make a merged block tall enough for its text
+      var need = lineCount(text, width, FONT12) * LINE12 + 8, have = 0;
+      for (var i = start; i < start + size; i++) have += heights[i];
+      if (need > have) heights[start + size - 1] += need - have;
+    }
+    rows.forEach(function (row, i) {
+      if (lay[i].groupStart) stretch(i, lay[i].groupSize, row.description, FORM_WIDTHS[2]);
+      if (lay[i].aspectStart) stretch(i, lay[i].aspectSize, row.aspect, FORM_WIDTHS[4]);
     });
-    var hr = sh.row(HEAD_ROW, Math.min(headPt, 140));
-    heads.forEach(function (text, c) { hr.cells.push(strCell(c, HEAD_ROW, ROTATED.indexOf(c) !== -1 ? S.thRot : S.th, text)); });
-
-    // Body
-    var r = HEAD_ROW;
-    (a.rows || []).forEach(function (row, idx) {
-      r++;
-      var cells = rowCells(row, idx, lang);
-      var risk = Model.risk(row.likelihood, row.severity);
-      var n = 1;
-      cells.forEach(function (v, c) { n = Math.max(n, lineCount(v, WIDTHS[c])); });
-      var out = sh.row(r, n * LINE_PT + 5);
-      cells.forEach(function (v, c) {
-        if (c === 9) { out.cells.push(strCell(c, r, risk.category ? S[risk.category] : S.tdC, v)); return; }
-        if (c === 10) { out.cells.push(strCell(c, r, v.charAt(0) === "Y" ? S.sigY : S.tdC, v)); return; }
-        var style = CENTERED.indexOf(c) !== -1 ? S.tdC : S.td;
-        if ((c === 0 || c === 7) && /^\d+$/.test(v)) out.cells.push(numCell(c, r, style, v));
-        else out.cells.push(strCell(c, r, style, v));
+    rows.forEach(function (row, i) {
+      var r = FIRST_ROW + i, L = lay[i], cells = rowCells(row, L.no, lang);
+      sh.row(r, heights[i]);
+      cells.forEach(function (v, k) {
+        var c = k + 1, style = LEFT_COLS.indexOf(k) !== -1 ? S.tdL : S.tdC;
+        if (k === 0 || k === 1) {
+          if (L.groupStart) sh.block(c, r, c, r + L.groupSize - 1, style, v);
+          return;
+        }
+        if (k === 3) {
+          if (L.aspectStart) sh.block(c, r, c, r + L.aspectSize - 1, style, v);
+          return;
+        }
+        sh.set(c, r, style, v, k === 7);
       });
     });
+    // Number cells: write No. as a number in the merged block's first cell
+    rows.forEach(function (row, i) { if (lay[i].groupStart) sh.set(1, FIRST_ROW + i, S.tdC, lay[i].no, true); });
 
-    // Sign-off: Prepared (A:D) / Reviewed (E:F) / Approved (G:L)
-    var so = r + 2;
-    var cols = [[0, 3, "prepared"], [4, 5, "reviewed"], [6, 11, "approved"]];
-    var lines = [
-      function (k) { return t("signoff." + k); },
-      function (k) { return t("signoff.name") + ": " + (h[k + "Name"] || ""); },
-      function (k) { return t("signoff.designation") + ": " + (h[k + "Designation"] || ""); },
-      function (k) { return t("signoff." + k + "Note"); }
-    ];
-    lines.forEach(function (fn, i) {
-      var row = sh.row(so + i, i === 0 ? 18 : (i === 3 ? 15 : 20));
-      cols.forEach(function (c) { sh.merged(row, c[0], c[1], i === 0 ? S.label : (i === 3 ? S.note : S.value), fn(c[2])); });
+    // Sign-off: Prepared C:E, Reviewed F:H, Approved I:L
+    var so = FIRST_ROW + Math.max(rows.length, 1) + 1;
+    var parts = [[2, 4, "prepared"], [5, 7, "reviewed"], [8, 11, "approved"]];
+    [48.75, 31.5, 31.5, 15].forEach(function (ht, i) { sh.row(so + i, ht); });
+    parts.forEach(function (p) {
+      sh.block(p[0], so, p[1], so, S.sign, t("signoff." + p[2]) + " :");
+      sh.block(p[0], so + 1, p[1], so + 1, S.sign, t("signoff.name") + " : " + (h[p[2] + "Name"] || ""));
+      sh.block(p[0], so + 2, p[1], so + 2, S.sign, t("signoff.designation") + " : " + (h[p[2] + "Designation"] || ""));
+      sh.block(p[0], so + 3, p[1], so + 3, S.note, t("xlsx.note") + " – " + t("signoff." + p[2] + "Note"));
     });
 
-    // Risk matrix legend: A:E likelihood text, F row letter, G:K grid, L severity text
-    var lg = so + lines.length + 1;
-    var head = sh.row(lg, 18);
-    sh.merged(head, 0, 4, S.label, t("matrix.likelihood"));
-    head.cells.push(strCell(5, lg, S.th, "L \\ S"));
-    for (var s = 1; s <= 5; s++) head.cells.push(numCell(5 + s, lg, S.th, s));
-    head.cells.push(strCell(11, lg, S.label, t("matrix.severity")));
-    Matrix.likelihood.forEach(function (L, i) {
-      var sev = Matrix.severity[i];
-      var lText = L.value + " – " + (L.label[lang] || L.label.en) + ": " + (L.description[lang] || L.description.en);
-      var sText = sev.value + " – " + (sev.label[lang] || sev.label.en) + ": " + (sev.description[lang] || sev.description.en);
-      var n = Math.max(2, lineCount(lText, span(0, 4)), lineCount(sText, WIDTHS[11]));
-      var row = sh.row(lg + 1 + i, n * LINE_PT + 5);
-      sh.merged(row, 0, 4, S.value, lText);
-      row.cells.push(strCell(5, row.r, S.th, L.value));
-      Matrix.grid[L.value].forEach(function (cat, k) {
-        row.cells.push(strCell(6 + k, row.r, S[cat], L.value + (k + 1) + "\n" + t("cat." + cat)));
-      });
-      row.cells.push(strCell(11, row.r, S.value, sText));
-    });
-    var sigRow = lg + 6;
-    var srow = sh.row(sigRow, Math.max(18, lineCount(t("xlsx.significance"), span(0, 11)) * LINE_PT + 5));
-    sh.merged(srow, 0, 11, S.label, t("xlsx.significance"));
-    var lastRow = sigRow;
-
-    sh.rows.sort(function (x, y) { return x.r - y.r; });
-    var rowsXml = sh.rows.map(function (row) {
-      return '<row r="' + row.r + '" ht="' + row.ht + '" customHeight="1">' + row.cells.join("") + '</row>';
-    }).join("");
-    var colsXml = WIDTHS.map(function (w, c) {
-      return '<col min="' + (c + 1) + '" max="' + (c + 1) + '" width="' + w + '" customWidth="1"/>';
-    }).join("");
-    var footerLeft = esc(String(h.refNo || h.project || "").replace(/&/g, "&&"));
-    var footerRight = esc(t("xlsx.page", { p: "&P", n: "&N" }));
-
-    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"' +
-      ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
-      '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
-      '<dimension ref="A1:' + ref(last, lastRow) + '"/>' +
-      '<sheetViews><sheetView workbookViewId="0" zoomScale="90" zoomScaleNormal="90">' +
-      '<pane ySplit="' + HEAD_ROW + '" topLeftCell="A' + (HEAD_ROW + 1) + '" activePane="bottomLeft" state="frozen"/>' +
-      '<selection pane="bottomLeft" activeCell="A' + (HEAD_ROW + 1) + '" sqref="A' + (HEAD_ROW + 1) + '"/>' +
-      '</sheetView></sheetViews>' +
-      '<sheetFormatPr defaultRowHeight="13"/>' +
-      '<cols>' + colsXml + '</cols>' +
-      '<sheetData>' + rowsXml + '</sheetData>' +
-      '<mergeCells count="' + sh.merges.length + '">' + sh.merges.map(function (m) { return '<mergeCell ref="' + m + '"/>'; }).join("") + '</mergeCells>' +
-      '<printOptions horizontalCentered="1"/>' +
-      '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.6" header="0.3" footer="0.3"/>' +
-      '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' +
-      '<headerFooter><oddFooter>&amp;L' + footerLeft + '&amp;R' + footerRight + '</oddFooter></headerFooter>' +
-      '</worksheet>';
+    var footer = '&amp;L' + esc(String(h.refNo || h.project || "").replace(/&/g, "&&")) + '&amp;R' + esc(t("xlsx.page", { p: "&P", n: "&N" }));
+    return sh.xml({ paper: 8, orientation: "landscape", freezeRow: HEAD_ROW, zoom: 70, tabSelected: true, footer: footer });
   }
 
+  // ------------------------------------------------------------------ sheet 2: Evaluation Guide
+  function buildGuideXml(lang) {
+    function t(k) { return I18n.t(k, null, lang); }
+    function pick(o) { return o[lang] || o.en; }
+    var g = new Sheet(GUIDE_WIDTHS);
+    g.row(1, 24); g.block(0, 1, 5, 1, S.gTitle, t("xlsx.guideTitle"));
+    g.row(3, 30); g.block(0, 3, 5, 3, S.gText, t("xlsx.guideFormula"));
+
+    var r = 5;
+    function table(title, items) {
+      g.row(r, 20); g.set(0, r, S.gTh, title); g.block(1, r, 5, r, S.gTh, t("xlsx.description")); r++;
+      items.forEach(function (it) {
+        g.row(r, Math.max(20, lineCount(it[1], g.width(1, 5)) * 13 + 7));
+        g.set(0, r, S.gLabel, it[0]); g.block(1, r, 5, r, S.gText, it[1]); r++;
+      });
+      r++;
+    }
+    table(t("matrix.likelihood"), Matrix.likelihood.map(function (l) { return [l.value + " – " + pick(l.label), pick(l.description)]; }));
+    table(t("matrix.severity"), Matrix.severity.map(function (s) { return [s.value + " – " + pick(s.label), pick(s.description)]; }));
+
+    g.row(r, 22); g.block(0, r, 5, r, S.gTitle, t("matrix.grid")); r++;
+    g.row(r, 20); g.set(0, r, S.gTh, "L \\ S");
+    for (var s = 1; s <= 5; s++) g.set(s, r, S.gTh, s, true);
+    r++;
+    Matrix.likelihood.forEach(function (l) {
+      g.row(r, 30); g.set(0, r, S.gTh, l.value);
+      Matrix.grid[l.value].forEach(function (cat, k) { g.set(k + 1, r, S[cat], l.value + (k + 1) + " " + t("cat." + cat)); });
+      r++;
+    });
+    r++;
+    g.row(r, 22); g.block(0, r, 5, r, S.gTitle, t("matrix.significance")); r++;
+    Matrix.significance.forEach(function (x, i) {
+      var text = (i + 1) + ". " + pick(x);
+      g.row(r, Math.max(18, lineCount(text, g.width(0, 5)) * 13 + 6)); g.block(0, r, 5, r, S.gText, text); r++;
+    });
+    var cond = t("matrix.conditions") + ": " + Matrix.conditions.map(function (c) { return c.value + " = " + pick(c.label); }).join("; ");
+    r++;
+    g.row(r, Math.max(18, lineCount(cond, g.width(0, 5)) * 13 + 6)); g.block(0, r, 5, r, S.gText, cond); r++;
+    var src = pick(Matrix.source);
+    g.row(r, Math.max(18, lineCount(src, g.width(0, 5)) * 13 + 6)); g.block(0, r, 5, r, S.gText, src);
+    return g.xml({ paper: 9, orientation: "portrait" });
+  }
+
+  // ------------------------------------------------------------------ package
   function parts(assessment, lang) {
     var R = "http://schemas.openxmlformats.org/package/2006/relationships";
     var OD = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
     var X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    var WS = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml";
+    var form = esc(I18n.t("xlsx.sheetForm", null, lang)), guide = esc(I18n.t("xlsx.sheetGuide", null, lang));
     return [
       ["[Content_Types].xml", X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
         '<Default Extension="xml" ContentType="application/xml"/>' +
         '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
-        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="' + WS + '"/>' +
+        '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="' + WS + '"/>' +
         '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
       ["_rels/.rels", X + '<Relationships xmlns="' + R + '"><Relationship Id="rId1" Type="' + OD + '/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
       ["xl/workbook.xml", X + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' + OD + '">' +
-        '<sheets><sheet name="' + SHEET + '" sheetId="1" r:id="rId1"/></sheets>' +
-        '<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">' + SHEET + '!$' + (HEAD_ROW - 1) + ':$' + HEAD_ROW + '</definedName></definedNames></workbook>'],
+        '<sheets><sheet name="' + form + '" sheetId="1" r:id="rId1"/><sheet name="' + guide + '" sheetId="2" r:id="rId2"/></sheets>' +
+        '<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">\'' + form + '\'!$2:$' + HEAD_ROW + '</definedName></definedNames></workbook>'],
       ["xl/_rels/workbook.xml.rels", X + '<Relationships xmlns="' + R + '">' +
         '<Relationship Id="rId1" Type="' + OD + '/worksheet" Target="worksheets/sheet1.xml"/>' +
-        '<Relationship Id="rId2" Type="' + OD + '/styles" Target="styles.xml"/></Relationships>'],
+        '<Relationship Id="rId2" Type="' + OD + '/worksheet" Target="worksheets/sheet2.xml"/>' +
+        '<Relationship Id="rId3" Type="' + OD + '/styles" Target="styles.xml"/></Relationships>'],
       ["xl/styles.xml", STYLES],
-      ["xl/worksheets/sheet1.xml", buildSheetXml(assessment, lang)]
+      ["xl/worksheets/sheet1.xml", buildSheetXml(assessment, lang)],
+      ["xl/worksheets/sheet2.xml", buildGuideXml(lang)]
     ];
   }
 
@@ -342,8 +391,8 @@ var EairXlsx = (function () {
     return "eair-" + (slug(h.refNo) || slug(h.activity) || slug(h.project) || "register") + "-" + stamp + "." + ext;
   }
 
-  return { MIME: MIME, buildXlsx: buildXlsx, buildSheetXml: buildSheetXml, rowCells: rowCells,
-    columnHeaders: columnHeaders, crc32: crc32, esc: esc, fileName: fileName };
+  return { MIME: MIME, buildXlsx: buildXlsx, buildSheetXml: buildSheetXml, buildGuideXml: buildGuideXml,
+    layout: layout, rowCells: rowCells, columnHeaders: columnHeaders, crc32: crc32, esc: esc, fileName: fileName };
 }());
 
 if (typeof module !== "undefined" && module.exports) { module.exports = EairXlsx; }
