@@ -153,6 +153,10 @@
     var v = e.target.type === "checkbox" ? e.target.checked : e.target.value;
     if (f === "likelihood") v = v || null;
     if (f === "severity") v = v ? Number(v) : null;
+    if (f === "obligation") {
+      hit.row.legal = Model.syncLegal(hit.row.obligation, v, hit.row.legal);
+      hit.card.querySelector('[data-f="legal"]').checked = hit.row.legal;
+    }
     hit.row[f] = v;
     updateBadges(hit.card, hit.row);
     scheduleSave();

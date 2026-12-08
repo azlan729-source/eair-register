@@ -122,6 +122,13 @@ test("model: Store saves, lists, gets and removes", function () {
   eq(st.list().length, 0, "corrupt storage reads as empty");
 });
 
+test("model: obligation box follows the obligation text, user choice kept otherwise", function () {
+  eq(Model.syncLegal("", "EQA 1974", false), true, "text entered -> ticked");
+  eq(Model.syncLegal("EQA 1974", "", true), false, "text cleared -> unticked");
+  eq(Model.syncLegal("EQA", "EQA 1974", false), false, "editing keeps user's untick");
+  eq(Model.syncLegal("", "  ", true), true, "blank to blank keeps choice");
+});
+
 test("model: library row prefill ticks the obligation box only when there is an obligation", function () {
   var withLaw = L.filter(function (e) { return e.obligation.en; })[0];
   var noLaw = L.filter(function (e) { return !e.obligation.en; })[0];
@@ -198,6 +205,9 @@ test("xlsx: workbook holds every part; sheet has data, colours and no overlappin
     }
   });
   ok(X.buildSheetXml(Model.create(), "ms").indexOf("<sheetData>") !== -1, "empty register builds");
+  var lowComplaint = Model.emptyRow(); lowComplaint.likelihood = "A"; lowComplaint.severity = 1; lowComplaint.complaint = true;
+  eq(X.rowCells(lowComplaint, 0, "en")[10], "Y\n(complaint)", "complaint-only row shows its reason");
+  eq(X.rowCells(lowComplaint, 0, "ms")[10], "Y\n(aduan)");
   eq(X.fileName(a, "xlsx", new Date(2026, 11, 8)), "eair-eair-001-2026-12-08.xlsx");
 });
 

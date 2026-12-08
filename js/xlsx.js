@@ -115,6 +115,12 @@ var EairXlsx = (function () {
     if (c2 > c1) this.merges.push(ref(c1, row.r) + ":" + ref(c2, row.r));
   };
 
+  // "Y\n(risk category, complaint)": the reason is shown because the form has no complaint column.
+  function sigText(sig, lang) {
+    if (sig.value !== "Y") return sig.value || "";
+    return "Y\n(" + sig.reasons.map(function (r) { return I18n.t("sig.reason." + r, null, lang); }).join(", ") + ")";
+  }
+
   // Text of one register row, as cells 0..11.
   function rowCells(row, idx, lang) {
     function t(k) { return I18n.t(k, null, lang); }
@@ -123,7 +129,7 @@ var EairXlsx = (function () {
     var impact = row.impact ? t("impact." + row.impactType) + ": " + row.impact : "";
     return [String(idx + 1), row.description, row.condition, row.aspect, impact, row.obligation,
       row.likelihood || "", row.severity ? String(row.severity) : "", risk.code || "",
-      risk.category ? t("cat." + risk.category) : "", sig.value || "", row.controls];
+      risk.category ? t("cat." + risk.category) : "", sigText(sig, lang), row.controls];
   }
 
   function columnHeaders(lang) {
@@ -184,7 +190,7 @@ var EairXlsx = (function () {
       var out = sh.row(r, n * LINE_PT + 5);
       cells.forEach(function (v, c) {
         if (c === 9) { out.cells.push(strCell(c, r, risk.category ? S[risk.category] : S.tdC, v)); return; }
-        if (c === 10) { out.cells.push(strCell(c, r, v === "Y" ? S.sigY : S.tdC, v)); return; }
+        if (c === 10) { out.cells.push(strCell(c, r, v.charAt(0) === "Y" ? S.sigY : S.tdC, v)); return; }
         var style = CENTERED.indexOf(c) !== -1 ? S.tdC : S.td;
         if ((c === 0 || c === 7) && /^\d+$/.test(v)) out.cells.push(numCell(c, r, style, v));
         else out.cells.push(strCell(c, r, style, v));
