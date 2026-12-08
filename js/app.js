@@ -95,11 +95,12 @@
   function updateBadges(card, row) {
     var risk = Model.risk(row.likelihood, row.severity);
     var sig = Model.significance(row);
-    var rb = card.querySelector(".badge-risk");
-    rb.textContent = risk.code ? risk.code + " · " + t("cat." + risk.category) : t("col.risk") + ": –";
-    if (risk.category) rb.setAttribute("data-cat", risk.category); else rb.removeAttribute("data-cat");
-    var sb = card.querySelector(".badge-sig");
-    sb.textContent = t("col.significant") + ": " + (sig.value || "–");
+    card.querySelector(".out-code").textContent = risk.code || "–";
+    var cat = card.querySelector(".out-cat");
+    cat.textContent = risk.category ? t("cat." + risk.category) : "–";
+    if (risk.category) cat.setAttribute("data-cat", risk.category); else cat.removeAttribute("data-cat");
+    var sb = card.querySelector(".out-sig");
+    sb.textContent = sig.value || "–";
     sb.setAttribute("data-sig", sig.value || "");
     var why = card.querySelector(".sig-why");
     if (sig.value === "Y") {
@@ -114,7 +115,7 @@
     card.setAttribute("data-id", row.id);
     I18n.apply(card);
     card.querySelectorAll("select[data-list]").forEach(fillSelect);
-    card.querySelector(".entry-no").textContent = t("row.label", { n: idx + 1 });
+    card.querySelector(".entry-no").textContent = String(idx + 1);
     card.querySelectorAll("[data-f]").forEach(function (input) {
       var f = input.getAttribute("data-f");
       if (input.type === "checkbox") input.checked = !!row[f];
