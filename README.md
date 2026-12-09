@@ -1,76 +1,87 @@
 # EAIR Register
 
-A free, browser-based **Environmental Aspects and Impacts Register (EAIR)** for construction sites. It's the sister app of the [HIRARC Generator](https://github.com/azlan729-source/hirarc-generator).
+Live app: https://azlan729-source.github.io/eair-register/
 
-**[Open the live app](https://azlan729-source.github.io/eair-register/)**
+A free web app for writing an **Environmental Aspects and Impacts Register (EAIR)** for construction sites. It runs entirely in your browser, in English or Bahasa Melayu, and is the sister app of the [HIRARC Generator](https://github.com/azlan729-source/hirarc-generator).
+
+You don't need to sign up or install anything. What you type stays on your device.
+
+> This tool helps you draft a register. A competent person still has to review and approve it before it's used. The aspect library is general starting text and may not fit your site, so check it against your permits and the current law. Nothing here is legal advice.
 
 [BM di bawah](#bahasa-melayu)
 
 ## What it does
 
-- List each activity with its environmental aspect, its impact (adverse or beneficial), the operational condition (N / AB / E) and the compliance obligation.
-- Rate Likelihood **A–E** × Severity **1–5**. You get a risk code such as **C3** and a risk category: Low, Medium, High or Very High.
-- **Significant (Y/N)** is worked out for you. It's Y when any of these applies:
+- Each entry covers the activity, the environmental aspect, its impact (adverse or beneficial), the operational condition (N / AB / E) and the compliance obligation.
+- Pick Likelihood **A–E** and Severity **1–5** and you get a risk code such as **C3**, plus a risk category: Low, Medium, High or Very High.
+- **Significant (Y/N)** is worked out for you. An entry is significant when any of these applies:
   1. the risk category is Medium or above
   2. a compliance obligation applies
   3. there is a valid complaint or concern
 
-  The app also shows which of these made an entry significant.
-- Start faster with the **aspect library**: 29 generic construction entries (erosion, silt, slurry, dust, black smoke, noise, scheduled waste, spills and more), each with impacts, legal pointers and control measures in English and Bahasa Melayu.
-- **Export Excel** follows the EAIR Register Template layout:
-  - the **EAIR Form** sheet: logo box and title, PROJECT / DETAILS, Risk Identification / Risk Assessment, sign-off. Entries with the same description are grouped under one No., like the template. A3 landscape.
-  - an **Evaluation Guide** sheet with the likelihood and severity tables, the coloured risk matrix and the significance rules.
+  The app also shows which of these made the entry significant.
+- The **aspect library** has 29 common construction entries, among them erosion, silt, slurry, dust, black smoke, noise, scheduled waste and spills. Each comes with impacts, legal pointers and control measures in English and Bahasa Melayu. Likelihood and severity are always left blank for you to decide.
+- **Export Excel** follows the EAIR Register Template layout and gives you two sheets:
+  - **EAIR Form**: logo box and title, PROJECT / DETAILS, Risk Identification / Risk Assessment and sign-off, on A3 landscape. Entries with the same description are grouped under one No., as in the template.
+  - **Evaluation Guide**: the likelihood and severity tables, the coloured risk matrix and the significance rules.
+- **Print / PDF** uses the same layout, and **Export JSON** lets you back up a register.
 
-  **Print / PDF** uses the same layout. JSON backup is there too.
-- Works in English and Bahasa Melayu.
+## How to use it
 
-## How to use
-
-1. Fill in the project details and sign-off names.
+1. Fill in the project details and the sign-off names.
 2. Press **Add from library** and pick the aspects that fit your activity, or add a blank entry.
-3. Change the text to fit your site, then rate L and S.
-4. Use the same description for every aspect of one activity so they group under one No. in the export. Tick **Valid complaint** if there is one. The compliance box is ticked for you when a library entry has a legal reference. Untick it if it doesn't apply.
-5. Export Excel, or print / save as PDF. Use **Export JSON** for a backup.
+3. Edit the text to fit your site, then choose L and S.
+4. Give every aspect of one activity the same description, so they're grouped under one No. in the export.
+5. Tick **Valid complaint** if there is one. The compliance box is ticked for you when a library entry has a legal reference; untick it if it doesn't apply.
+6. Export Excel, or print / save as PDF. Use **Export JSON** to keep a backup, because clearing your browser data deletes saved work.
 
 > Opened the link from LinkedIn, Facebook or Instagram? Those apps use their own built-in browser, which blocks downloads and printing. Tap ⋯ or ⋮ at the top, choose **Open in browser**, then export again. Exported files go to your Downloads folder.
 
 ## Privacy
 
-There are no accounts, cookies or tracking, and the page doesn't send your data anywhere. Registers are kept in your browser's local storage, on this device only. Exported files contain your project details, so don't upload them to a public place.
+There are no accounts, cookies or tracking, and the page doesn't send your data anywhere. Registers are kept in your browser's local storage, on this device only.
 
-## Disclaimer
-
-This is a helper tool. The library is generic starting text, so check it against your site, permits and the current law. A competent person must review and approve the register. Not legal advice.
+Exported files contain your project details. Don't upload them anywhere public.
 
 ## For developers
 
-Plain HTML, CSS and JavaScript, with no build step and no dependencies.
+The app is plain HTML, CSS and JavaScript, with no framework, build step or dependencies. Open `index.html` to run it. To run the tests:
 
 ```
-index.html           page
-css/styles.css       styles (screen + A4 landscape print)
+node tests/run-tests.js
+```
+
+```
+index.html           App page
+css/styles.css       Screen and print styles (A4 landscape)
 js/data/matrix.js    L A–E × S 1–5 matrix, categories, significance rules
-js/data/library.js   aspect library (EN + BM)
-js/i18n.js           EN / BM text
-js/model.js          risk + significance logic, validation, local storage
-js/xlsx.js           formatted Excel export (no library)
-js/app.js            user interface
-tests/run-tests.js   node tests/run-tests.js
+js/data/library.js   Aspect library (EN + BM)
+js/i18n.js           Interface text (EN + BM)
+js/model.js          Risk and significance logic, validation, local storage
+js/xlsx.js           Formatted Excel export (no library)
+js/app.js            UI wiring
+tests/run-tests.js   Logic tests
 ```
 
-Bump the `?v=` number on the CSS/JS links in `index.html` with every release, so browsers don't mix old and new files.
+With every release, bump the `?v=` number on the CSS and JS links in `index.html`, so browsers don't mix old and new files.
 
-MIT licence.
+## License
+
+[MIT](LICENSE). Built with help from Claude Code.
 
 ---
 
 ## Bahasa Melayu
 
-**Daftar EAIR** ialah aplikasi percuma dalam browser untuk menyediakan Daftar Aspek dan Impak Alam Sekitar bagi tapak pembinaan.
+Daftar EAIR ialah aplikasi web percuma untuk menyediakan Daftar Aspek dan Impak Alam Sekitar bagi tapak pembinaan. Boleh digunakan dalam BM atau English.
 
-- Nilai Kemungkinan **A–E** × Keterukan **1–5**. Anda akan dapat kod risiko (cth. **C3**) dan kategori risiko: Rendah, Sederhana, Tinggi atau Sangat Tinggi.
+Tak perlu daftar atau pasang apa-apa. Apa yang anda isi kekal dalam peranti anda sendiri.
+
+### Apa yang ada
+
+- Pilih Kemungkinan **A–E** dan Keterukan **1–5**, dan anda akan dapat kod risiko (cth. **C3**) serta kategori risiko: Rendah, Sederhana, Tinggi atau Sangat Tinggi.
 - **Signifikan (Y/N)** dikira secara automatik. Ia jadi Y jika kategori risiko Sederhana atau lebih, ada obligasi pematuhan, atau ada aduan yang sah.
-- Ada pustaka aspek umum dalam BM dan BI, lengkap dengan impak, rujukan undang-undang dan langkah kawalan.
+- Pustaka 29 aspek biasa dalam BM dan BI, lengkap dengan impak, rujukan undang-undang dan langkah kawalan. Nilai L dan S tetap anda yang tentukan.
 - **Eksport Excel** menghasilkan borang EAIR yang siap diformat. Boleh juga cetak / simpan PDF dan buat sandaran JSON.
 
-Data disimpan dalam browser anda sahaja. Alat bantuan sahaja, jadi orang yang kompeten mesti menyemak dan meluluskan daftar ini.
+Data disimpan dalam pelayar anda sahaja. Ini alat bantuan sahaja. Setiap daftar mesti disemak dan diluluskan oleh orang yang kompeten sebelum digunakan, dan alat ini bukan nasihat undang-undang.
