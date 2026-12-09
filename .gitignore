@@ -1,3 +1,26 @@
-node_modules/
+# OS / editor
 .DS_Store
 Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+
+# Local test output and exports (they contain project details)
+*.png
+*.pdf
+*.csv
+*.xlsx
+eair*.json
+*.log
+*.bak
+~$*
+node_modules/
+
+# Local env / secrets (never commit)
+.env
+.env.*
+*.key
+*.pem
+.claude/
+*.local.*
